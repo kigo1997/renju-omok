@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>렌주룰 오목</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .current-player {
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stone-indicator {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .stone-indicator.black {
+            background: radial-gradient(circle at 30% 30%, #555, #000);
+        }
+
+        .stone-indicator.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+        }
+
+        .game-board {
+            background: #daa520;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            display: inline-block;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            grid-template-rows: repeat(15, 30px);
+            gap: 0;
+            background: #c8a04f;
+            position: relative;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cell::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #000;
+            transform: translateY(-50%);
+        }
+
+        .cell::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #000;
+            transform: translateX(-50%);
+        }
+
+        .cell:hover:not(.occupied) {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .stone {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .stone.black {
+            background: radial-gradient(circle at 35% 35%, #555, #000);
+        }
+
+        .stone.white {
+            background: radial-gradient(circle at 35% 35%, #fff, #ddd);
+            border: 1px solid #999;
+        }
+
+        .stone.forbidden {
+            background: radial-gradient(circle at 35% 35%, #ff5555, #cc0000) !important;
+            animation: pulse 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .star-point {
+            width: 6px;
+            height: 6px;
+            background: #000;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 0 5px;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 16px;
+            min-height: 24px;
+            color: #666;
+        }
+
+        .winner-message {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+            animation: celebrate 0.5s ease-in-out;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .rules {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .rules h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .rules ul {
+            list-style-position: inside;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 렌주룰 오목</h1>
+        
+        <div class="info-panel">
+            <div class="current-player">
+                <span>현재 차례:</span>
+                <span class="stone-indicator black" id="currentStone"></span>
+                <span id="currentPlayerText">흑돌</span>
+            </div>
+            <div id="moveCount">착수: 0</div>
+        </div>
+
+        <div class="game-board">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="controls">
+            <button onclick="resetGame()">새 게임</button>
+            <button onclick="undoMove()">무르기</button>
+        </div>
+
+        <div class="message" id="message"></div>
+
+        <div class="rules">
+            <h3>📜 렌주룰 (흑돌 금지)</h3>
+            <ul>
+                <li><strong>3-3 금지:</strong> 흑돌이 동시에 두 개의 3을 만들 수 없음</li>
+                <li><strong>4-4 금지:</strong> 흑돌이 동시에 두 개의 4를 만들 수 없음</li>
+                <li><strong>장목 금지:</strong> 흑돌이 6개 이상 연속으로 놓을 수 없음</li>
+                <li>백돌은 제한 없음</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const BOARD_SIZE = 15;
+        let board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+        let currentPlayer = 1; // 1: 흑돌, 2: 백돌
+        let gameOver = false;
+        let moveHistory = [];
+        let moveCount = 0;
+
+        const STAR_POINTS = [
+            [3, 3], [3, 11], [7, 7], [11, 3], [11, 11]
+        ];
+
+        function initBoard() {
+            const boardElement = document.getElementById('board');
+            boardElement.innerHTML = '';
+
+            for (let row = 0; row < BOARD_SIZE; row++) {
+                for (let col = 0; col < BOARD_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.onclick = () => placeStone(row, col);
+
+                    // 화점 표시
+                    if (STAR_POINTS.some(([r, c]) => r === row && c === col)) {
+                        const starPoint = document.createElement('div');
+                        starPoint.className = 'star-point';
+                        cell.appendChild(starPoint);
+                    }
+
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        function placeStone(row, col) {
+            if (gameOver || board[row][col] !== 0) return;
+
+            // 렌주룰 체크 (흑돌만)
+            if (currentPlayer === 1) {
+                const violation = checkRenjuRule(row, col);
+                if (violation) {
+                    showMessage(`❌ 금지수: ${violation}`, 'error');
+                    highlightForbidden(row, col);
+                    return;
+                }
+            }
+
+            // 착수
+            board[row][col] = currentPlayer;
+            moveHistory.push({ row, col, player: currentPlayer });
+            moveCount++;
+            updateMoveCount();
+
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            const stone = document.createElement('div');
+            stone.className = `stone ${currentPlayer === 1 ? 'black' : 'white'}`;
+            cell.appendChild(stone);
+            cell.classList.add('occupied');
+
+            // 승리 체크
+            if (checkWin(row, col)) {
+                gameOver = true;
+                showMessage(`🎉 ${currentPlayer === 1 ? '흑돌' : '백돌'} 승리!`, 'winner');
+                return;
+            }
+
+            // 차례 변경
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            updateCurrentPlayer();
+            showMessage('');
+        }
+
+        function checkRenjuRule(row, col) {
+            // 임시로 돌을 놓아봄
+            board[row][col] = 1;
+
+            // 3-3 체크
+            if (countOpenThrees(row, col) >= 2) {
+                board[row][col] = 0;
+                return '3-3 (두 개의 열린 3)';
+            }
+
+            // 4-4 체크
+            if (countFours(row, col) >= 2) {
+                board[row][col] = 0;
+                return '4-4 (두 개의 4)';
+            }
+
+            // 장목 체크 (6목 이상)
+            if (checkOverline(row, col)) {
+                board[row][col] = 0;
+                return '장목 (6개 이상 연속)';
+            }
+
+            board[row][col] = 0;
+            return null;
+        }
+
+        function countOpenThrees(row, col) {
+            const directions = [
+                [0, 1], [1, 0], [1, 1], [1, -1]
+            ];
+            let count = 0;
+
+            for (const [dr, dc] of directions) {
+                const line = getLine(row, col, dr, dc, 1);
+                if (isOpenThree(line)) count++;
+            }
+
+            return count;
+        }
+
+        function isOpenThree(line) {
+            // 정확히 3개 연속이고 양쪽이 열려있는지 체크
+            const str = line.join('');
+            // _111_ 패턴 찾기
+            return /0111+0/.test(str) && (str.match(/1/g) || []).length === 3;
+        }
+
+        function countFours(row, col) {
+            const directions = [
+                [0, 1], [1, 0], [1, 1], [1, -1]
+            ];
+            let count = 0;
+
+            for (const [dr, dc] of directions) {
+                const consecutive = countConsecutive(row, col, dr, dc, 1);
+                if (consecutive === 4) count++;
+            }
+
+            return count;
+        }
+
+        function checkOverline(row, col) {
+            const directions = [
+                [0, 1], [1, 0], [1, 1], [1, -1]
+            ];
+
+            for (const [dr, dc] of directions) {
+                const consecutive = countConsecutive(row, col, dr, dc, 1);
+                if (consecutive >= 6) return true;
+            }
+
+            return false;
+        }
+
+        function getLine(row, col, dr, dc, player) {
+            const line = [];
+            // 뒤쪽 체크
+            for (let i = 5; i >= 1; i--) {
+                const r = row - dr * i;
+                const c = col - dc * i;
+                if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                    line.push(board[r][c]);
+                } else {
+                    line.push(-1); // 보드 밖
+                }
+            }
+            // 현재 위치
+            line.push(player);
+            // 앞쪽 체크
+            for (let i = 1; i <= 5; i++) {
+                const r = row + dr * i;
+                const c = col + dc * i;
+                if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                    line.push(board[r][c]);
+                } else {
+                    line.push(-1);
+                }
+            }
+            return line;
+        }
+
+        function countConsecutive(row, col, dr, dc, player) {
+            let count = 1;
+
+            // 양방향으로 카운트
+            for (let direction of [-1, 1]) {
+                for (let i = 1; i < BOARD_SIZE; i++) {
+                    const r = row + dr * i * direction;
+                    const c = col + dc * i * direction;
+                    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && 
+                        board[r][c] === player) {
+                        count++;
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            return count;
+        }
+
+        function checkWin(row, col) {
+            const directions = [
+                [0, 1], [1, 0], [1, 1], [1, -1]
+            ];
+
+            for (const [dr, dc] of directions) {
+                const consecutive = countConsecutive(row, col, dr, dc, currentPlayer);
+                // 렌주룰: 흑돌은 정확히 5개만 승리, 백돌은 5개 이상
+                if (currentPlayer === 1) {
+                    if (consecutive === 5) return true;
+                } else {
+                    if (consecutive >= 5) return true;
+                }
+            }
+
+            return false;
+        }
+
+        function highlightForbidden(row, col) {
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            const stone = document.createElement('div');
+            stone.className = 'stone forbidden';
+            cell.appendChild(stone);
+
+            setTimeout(() => {
+                stone.remove();
+            }, 800);
+        }
+
+        function updateCurrentPlayer() {
+            const indicator = document.getElementById('currentStone');
+            const text = document.getElementById('currentPlayerText');
+            
+            if (currentPlayer === 1) {
+                indicator.className = 'stone-indicator black';
+                text.textContent = '흑돌';
+            } else {
+                indicator.className = 'stone-indicator white';
+                text.textContent = '백돌';
+            }
+        }
+
+        function updateMoveCount() {
+            document.getElementById('moveCount').textContent = `착수: ${moveCount}`;
+        }
+
+        function showMessage(msg, type = '') {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = msg;
+            messageEl.className = type === 'winner' ? 'message winner-message' : 'message';
+        }
+
+        function resetGame() {
+            board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(0));
+            currentPlayer = 1;
+            gameOver = false;
+            moveHistory = [];
+            moveCount = 0;
+            initBoard();
+            updateCurrentPlayer();
+            updateMoveCount();
+            showMessage('');
+        }
+
+        function undoMove() {
+            if (moveHistory.length === 0 || gameOver) return;
+
+            const lastMove = moveHistory.pop();
+            board[lastMove.row][lastMove.col] = 0;
+            moveCount--;
+
+            const cell = document.querySelector(`[data-row="${lastMove.row}"][data-col="${lastMove.col}"]`);
+            const stone = cell.querySelector('.stone');
+            if (stone) stone.remove();
+            cell.classList.remove('occupied');
+
+            currentPlayer = lastMove.player;
+            updateCurrentPlayer();
+            updateMoveCount();
+            showMessage('');
+        }
+
+        // 게임 초기화
+        initBoard();
+        updateCurrentPlayer();
+    </script>
+</body>
+</html>
